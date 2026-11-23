@@ -98,6 +98,12 @@ export default function CaptchaWidget({ onVerify }: { onVerify: (token: string) 
 
     const mount = () => {
       if (cancelled || !window.turnstile) return;
+      // ready() throws, and never draws the widget, if this script is async or deferred.
+      document.querySelectorAll('script[src*="challenges.cloudflare.com/turnstile"]').forEach((node) => {
+        const tag = node as HTMLScriptElement;
+        tag.async = false;
+        tag.defer = false;
+      });
       window.turnstile.ready(render);
     };
 
@@ -109,8 +115,9 @@ export default function CaptchaWidget({ onVerify }: { onVerify: (token: string) 
         existing.addEventListener("load", mount);
       } else {
         const script = document.createElement("script");
+        // A script created in JavaScript is async unless this is set before it is inserted.
+        script.async = false;
         script.src = SCRIPT_SRC;
-        script.async = true;
         script.onload = mount;
         script.onerror = () => {
           reveal();
